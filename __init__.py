@@ -9,6 +9,8 @@ from __future__ import annotations
 import logging
 import math
 import socket
+import threading
+from pathlib import Path
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 from typing import Any, Dict, List, Optional, Tuple
@@ -23,6 +25,9 @@ INVERTER_MODEL = "SigenStor EC 10.0 SP"
 INVERTER_RATING_KW = 10.0
 DEFAULT_BATTERY_CAPACITY_KWH = 20.0
 NOTE_WIDTH = 15
+STATUS_LOG_ROOT = Path("/application_logs/Sigenergy Battery Management Status Log/Logs")
+STATUS_LOG_SEPARATOR = "-" * 72
+_STATUS_LOG_LOCK = threading.Lock()
 
 # All measurements exposed by the plugin. Live mode currently returns None for
 # these until register addresses, types, scaling and firmware compatibility are
@@ -303,9 +308,41 @@ class SigenergyPlugin(PluginBase):
         data.update({"note_block": block, "note_row1": row1, "note_row2": row2, "note_row3": row3})
         return data
 
+    def _write_daily_status_log(self, event_key: str, message: str, event_datetime: datetime) -> None:
+        """Append a real status transition to the shared daily Application Logs file."""
+        # Simulator values are demonstrations, not real system events.
+        if self.config.get("mode", "simulator") != "live":
+            return
+
+        local_time = event_datetime.astimezone(ZoneInfo("Europe/London"))
+        year_folder = STATUS_LOG_ROOT / local_time.strftime("%Y")
+        month_folder = year_folder / local_time.strftime("%B")
+        filename = (
+            f"{local_time.strftime('%Y-%b-%d')}, "
+            f"Sigenergy Battery Management Status Log For {local_time.strftime('%A')}.log"
+        )
+        log_path = month_folder / filename
+        entry = (
+            f"{local_time.strftime('%Y-%m-%d %H:%M:%S')}\n"
+            "Result: RECORDED\n"
+            "Source: Sigenergy Battery Management\n"
+            f"Event: {event_key}\n"
+            f"Message: {message}\n"
+            f"{STATUS_LOG_SEPARATOR}\n"
+        )
+        try:
+            with _STATUS_LOG_LOCK:
+                month_folder.mkdir(parents=True, exist_ok=True)
+                with log_path.open("a", encoding="utf-8", newline="\n") as log_file:
+                    log_file.write(entry)
+        except OSError:
+            # Logging must never interrupt telemetry or alert processing.
+            logger.exception("Unable to write Sigenergy status history to %s", log_path)
+
     def _record_status_change(self, event_key: str, label: str) -> str:
-        """Persist a local Europe/London HH:MM timestamp and readable event text."""
-        event_time = datetime.now(ZoneInfo("Europe/London")).strftime("%H:%M")
+        """Record a Europe/London timestamp, status message and daily history entry."""
+        now = datetime.now(ZoneInfo("Europe/London"))
+        event_time = now.strftime("%H:%M")
         self._event_attributes[f"{event_key}_time"] = event_time
         labels = {
             "battery_empty": "Battery empty",
@@ -323,6 +360,7 @@ class SigenergyPlugin(PluginBase):
         self._event_attributes["last_status_change_time"] = event_time
         self._event_attributes["last_status_change_message"] = message
         self._event_attributes["last_status_change"] = message
+        self._write_daily_status_log(event_key, message, now)
         return message
 
     @staticmethod
