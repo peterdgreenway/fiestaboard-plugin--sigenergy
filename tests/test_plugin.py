@@ -121,7 +121,7 @@ def test_grid_export_alert_fires_only_when_export_starts():
         assert [x.trigger_id for x in started] == ["SIGENERGY.GRID_EXPORT_STARTED"]
         assert started[0].formatted_lines == ["SIGENERGY", "BATTERY", "EXPORTING GRID"]
         assert p.check_triggers() == []
-        assert p.check_triggers() == []
+        assert [x.trigger_id for x in p.check_triggers()] == ["SIGENERGY.GRID_IMPORT_STARTED"]
         restarted = p.check_triggers()
         assert [x.trigger_id for x in restarted] == ["SIGENERGY.GRID_EXPORT_STARTED"]
 
