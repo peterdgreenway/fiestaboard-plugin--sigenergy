@@ -189,7 +189,7 @@ class SigenergyPlugin(PluginBase):
 
             if isinstance(grid_power, (int, float)):
                 exporting = grid_power < -0.05
-                if exporting and self._was_exporting is not True:
+                if self._was_exporting is False and exporting:
                     alerts.append(TriggerResult(
                         triggered=True,
                         trigger_id="SIGENERGY.GRID_EXPORT_STARTED",
