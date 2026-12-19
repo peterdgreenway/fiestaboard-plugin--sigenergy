@@ -1,6 +1,6 @@
-"""Sigenergy Battery Management FiestaBoard plugin — simulator and safe Modbus TCP diagnostics.
+"""Sigenergy Battery Management FiestaBoard plugin — telemetry foundation and event alerts.
 
-RC1 intentionally avoids decoding undocumented or unverified SigenEnergy registers.
+Live telemetry intentionally avoids decoding undocumented or unverified SigenEnergy registers.
 """
 from __future__ import annotations
 import logging
@@ -10,8 +10,8 @@ from typing import Any, Dict, List, Tuple
 from src.plugins.base import PluginBase, PluginResult
 
 logger = logging.getLogger(__name__)
-PLUGIN_VERSION = "0.1.0"
-RELEASE_DATE = "Fri, 18-Dec-2026"
+PLUGIN_VERSION = "0.2.0"
+RELEASE_DATE = "Sat, 19-Dec-2026"
 INVERTER_MODEL = "SigenStor EC 10.0 SP"
 INVERTER_RATING_KW = 10.0
 DEFAULT_BATTERY_CAPACITY_KWH = 20.0
