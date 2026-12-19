@@ -10,6 +10,7 @@ import logging
 import math
 import socket
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 from typing import Any, Dict, List, Optional, Tuple
 
 from src.plugins.base import PluginBase, PluginResult, TriggerResult
@@ -49,8 +50,33 @@ def _safe(value: Any) -> str:
     import re
     return re.sub(r"[^A-Z0-9 .,:!?+%/-]", " ", str(value or "").upper())
 
+def _wrap_lines(lines: List[str], max_rows: int = 3) -> List[str]:
+    """Word-wrap display text so no Vestaboard Note row exceeds 15 characters."""
+    output: List[str] = []
+    for source in lines:
+        words = " ".join(_safe(source).split()).split()
+        current = ""
+        for word in words:
+            chunks = [word[i:i + NOTE_WIDTH] for i in range(0, len(word), NOTE_WIDTH)]
+            for chunk in chunks:
+                candidate = (current + " " + chunk).strip()
+                if len(candidate) <= NOTE_WIDTH:
+                    current = candidate
+                else:
+                    if current:
+                        output.append(current)
+                    current = chunk
+                if len(output) >= max_rows:
+                    return output[:max_rows]
+        if current:
+            output.append(current)
+        if len(output) >= max_rows:
+            return output[:max_rows]
+    return output[:max_rows]
+
 def _note_rows(lines: List[str]) -> Tuple[str, str, str, str]:
-    rows = [(" ".join(_safe(line).split())[:NOTE_WIDTH]).ljust(NOTE_WIDTH) for line in lines[:3]]
+    wrapped = _wrap_lines(lines, max_rows=3)
+    rows = [line.ljust(NOTE_WIDTH) for line in wrapped]
     rows += [" " * NOTE_WIDTH] * (3 - len(rows))
     return "\n".join(rows), rows[0], rows[1], rows[2]
 
@@ -91,6 +117,18 @@ class SigenergyPlugin(PluginBase):
         super().__init__(manifest)
         self._trigger_states: Dict[str, Optional[bool]] = {}
         self._last_battery_condition: Optional[str] = None
+        self._event_attributes: Dict[str, Any] = {
+            "last_status_change_time": None,
+            "last_status_change_message": None,
+            "last_status_change": None,
+        }
+        for event in (
+            "battery_empty", "battery_full", "battery_low",
+            "battery_charging", "battery_discharging",
+            "solar_generation", "grid_import", "grid_export",
+            "battery_temperature_high", "inverter_fault",
+        ):
+            self._event_attributes[f"{event}_time"] = None
 
     @property
     def plugin_id(self) -> str:
@@ -142,6 +180,7 @@ class SigenergyPlugin(PluginBase):
     def on_config_change(self, old_config: Dict[str, Any], new_config: Dict[str, Any]) -> None:
         self._trigger_states.clear()
         self._last_battery_condition = None
+        self._event_attributes = {key: None for key in self._event_attributes}
         try:
             self.clear_cache()
         except Exception as exc:
@@ -247,6 +286,7 @@ class SigenergyPlugin(PluginBase):
                 data["telemetry_status"] = "REGISTER MAP PENDING" if reachable else "INVERTER UNREACHABLE"
             data["data_quality"] = "UNAVAILABLE"
             data["derived_metrics_note"] = "NOT CALCULATED"
+        data.update(self._event_attributes)
         return PluginResult(available=True, data=self._with_note(data))
 
     def _with_note(self, data: Dict[str, Any]) -> Dict[str, Any]:
@@ -263,11 +303,22 @@ class SigenergyPlugin(PluginBase):
         data.update({"note_block": block, "note_row1": row1, "note_row2": row2, "note_row3": row3})
         return data
 
+    def _record_status_change(self, event_key: str, label: str) -> str:
+        """Persist a local Europe/London HH:MM timestamp and readable event text."""
+        event_time = datetime.now(ZoneInfo("Europe/London")).strftime("%H:%M")
+        self._event_attributes[f"{event_key}_time"] = event_time
+        message = f"{label} {event_time}"
+        self._event_attributes["last_status_change_time"] = event_time
+        self._event_attributes["last_status_change_message"] = message
+        self._event_attributes["last_status_change"] = message
+        return message
+
     @staticmethod
     def _alert(trigger_id: str, lines: List[str], message: str) -> TriggerResult:
+        wrapped = _wrap_lines(lines, max_rows=3)
         return TriggerResult(
             triggered=True, trigger_id=trigger_id, priority=TriggerPriority.URGENT,
-            duration_seconds=120, message=message, formatted_lines=lines,
+            duration_seconds=120, message=message, formatted_lines=wrapped,
         )
 
     def _transition_alert(self, key: str, active: bool, trigger_id: str,
@@ -275,7 +326,8 @@ class SigenergyPlugin(PluginBase):
         previous = self._trigger_states.get(key)
         self._trigger_states[key] = active
         if previous is False and active:
-            return [self._alert(trigger_id, lines, message)]
+            event_message = self._record_status_change(key, message)
+            return [self._alert(trigger_id, lines, event_message)]
         return []
 
     def check_triggers(self) -> List[TriggerResult]:
@@ -296,9 +348,11 @@ class SigenergyPlugin(PluginBase):
                 condition = "empty" if soc <= 0 else "full" if soc >= 100 else "normal"
             if condition != self._last_battery_condition:
                 if condition == "empty":
-                    alerts.append(self._alert("SIGENERGY.BATTERY_ALERT_EMPTY", ["SIGENERGY", "BATTERY", "IS EMPTY!"], "SIGENERGY BATTERY IS EMPTY!"))
+                    event_message = self._record_status_change("battery_empty", "Battery empty")
+                    alerts.append(self._alert("SIGENERGY.BATTERY_ALERT_EMPTY", ["SIGENERGY", "BATTERY", "IS EMPTY!"], event_message))
                 elif condition == "full":
-                    alerts.append(self._alert("SIGENERGY.BATTERY_ALERT_FULL", ["SIGENERGY", "BATTERY", "IS FULL"], "SIGENERGY BATTERY IS FULL"))
+                    event_message = self._record_status_change("battery_full", "Battery full")
+                    alerts.append(self._alert("SIGENERGY.BATTERY_ALERT_FULL", ["SIGENERGY", "BATTERY", "IS FULL"], event_message))
                 self._last_battery_condition = condition
 
             low_limit = float(self.config.get("battery_low_threshold_percent", 15))
