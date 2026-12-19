@@ -289,7 +289,7 @@ def test_live_status_change_is_appended_to_daily_application_log(tmp_path):
         "2026-Dec-19, Sigenergy Battery Management Status Log For Saturday.log"
     )
     contents = log_path.read_text(encoding="utf-8")
-    assert "2026-12-19 18:52:14" in contents
+    assert "Sat, 19-Dec-2026 18:52.14" in contents
     assert "Result: RECORDED" in contents
     assert "Source: Sigenergy Battery Management" in contents
     assert "Event: grid_export" in contents
