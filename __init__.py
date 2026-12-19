@@ -303,7 +303,7 @@ class SigenergyPlugin(PluginBase):
 
             low_limit = float(self.config.get("battery_low_threshold_percent", 15))
             if isinstance(soc, (int, float)):
-                alerts += self._transition_alert("battery_low", soc <= low_limit,
+                alerts += self._transition_alert("battery_low", 0 < soc <= low_limit,
                     "SIGENERGY.BATTERY_LOW", ["SIGENERGY", "BATTERY LOW", f"LEVEL {soc:.0f}%"],
                     f"SIGENERGY BATTERY LOW: {soc:.0f}%")
 
