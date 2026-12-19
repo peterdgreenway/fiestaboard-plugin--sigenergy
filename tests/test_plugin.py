@@ -100,7 +100,7 @@ def test_empty_battery_alert_fires_once_on_transition():
         assert p.check_triggers() == []
         assert p.check_triggers() == []
         again = p.check_triggers()
-        assert [x.trigger_id for x in again] == ["SIGENERGY.BATTERY_ALERT_EMPTY"]
+        assert [x.trigger_id for x in again] == ["SIGENERGY.BATTERY_ALERT_EMPTY", "SIGENERGY.BATTERY_LOW"]
 
 def test_full_battery_alert_fires_with_requested_display():
     p = Plugin({})
