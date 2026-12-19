@@ -93,7 +93,7 @@ def _trigger_data(soc, grid):
 
 def test_empty_battery_alert_fires_once_on_transition():
     p = Plugin({})
-    with patch.object(p, "fetch_data", side_effect=[_trigger_data(0, 0), _trigger_data(0, 0), _trigger_data(10, 0), _trigger_data(0, 0)]):
+    with patch.object(p, "fetch_data", side_effect=[_trigger_data(0, 0), _trigger_data(0, 0), _trigger_data(20, 0), _trigger_data(0, 0)]):
         first = p.check_triggers()
         assert [x.trigger_id for x in first] == ["SIGENERGY.BATTERY_ALERT_EMPTY"]
         assert first[0].formatted_lines == ["SIGENERGY", "BATTERY", "IS EMPTY!"]
