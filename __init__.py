@@ -7,7 +7,8 @@ import logging
 import socket
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Tuple
-from src.plugins.base import PluginBase, PluginResult
+from src.plugins.base import PluginBase, PluginResult, TriggerResult
+from src.triggers import TriggerPriority
 
 logger = logging.getLogger(__name__)
 PLUGIN_VERSION = "0.2.0"
@@ -47,6 +48,11 @@ def _build_page(page: str, v: Dict[str, Any]) -> Tuple[str, str, str, str]:
     return _note_rows(lines)
 
 class SigenergyPlugin(PluginBase):
+    def __init__(self, manifest: Dict[str, Any]):
+        super().__init__(manifest)
+        self._last_battery_condition = None
+        self._was_exporting = None
+
     @property
     def plugin_id(self) -> str:
         return "sigenergy"
@@ -138,6 +144,66 @@ class SigenergyPlugin(PluginBase):
                 data.update({key: None for key in metric_names})
                 data["telemetry_status"] = "REGISTER MAP PENDING" if reachable else "INVERTER UNREACHABLE"
         return PluginResult(available=True, data=self._with_note(data))
+
+
+    def check_triggers(self) -> List[TriggerResult]:
+        """Fire urgent alerts on battery boundary and grid-export transitions."""
+        try:
+            result = self.fetch_data()
+            if not result.available:
+                return []
+            values = result.data or {}
+            soc = values.get("battery_soc_percent")
+            grid_power = values.get("grid_power_kw")
+            alerts: List[TriggerResult] = []
+
+            condition = "unknown"
+            if isinstance(soc, (int, float)):
+                if soc <= 0:
+                    condition = "empty"
+                elif soc >= 100:
+                    condition = "full"
+                else:
+                    condition = "normal"
+
+            if condition != self._last_battery_condition:
+                if condition == "empty":
+                    alerts.append(TriggerResult(
+                        triggered=True,
+                        trigger_id="SIGENERGY.BATTERY_ALERT_EMPTY",
+                        priority=TriggerPriority.URGENT,
+                        duration_seconds=120,
+                        message="SIGENERGY BATTERY IS EMPTY!",
+                        formatted_lines=["SIGENERGY", "BATTERY", "IS EMPTY!"],
+                    ))
+                elif condition == "full":
+                    alerts.append(TriggerResult(
+                        triggered=True,
+                        trigger_id="SIGENERGY.BATTERY_ALERT_FULL",
+                        priority=TriggerPriority.URGENT,
+                        duration_seconds=120,
+                        message="SIGENERGY BATTERY IS FULL",
+                        formatted_lines=["SIGENERGY", "BATTERY", "IS FULL"],
+                    ))
+                self._last_battery_condition = condition
+
+            if isinstance(grid_power, (int, float)):
+                exporting = grid_power < -0.05
+                if exporting and self._was_exporting is not True:
+                    alerts.append(TriggerResult(
+                        triggered=True,
+                        trigger_id="SIGENERGY.GRID_EXPORT_STARTED",
+                        priority=TriggerPriority.URGENT,
+                        duration_seconds=120,
+                        message="SIGENERGY BATTERY EXPORTING GRID",
+                        formatted_lines=["SIGENERGY", "BATTERY", "EXPORTING GRID"],
+                    ))
+                self._was_exporting = exporting
+
+            return alerts
+        except Exception as exc:
+            logger.exception("Sigenergy trigger check failed: %s", exc)
+            return []
 
     def _with_note(self, data: Dict[str, Any]) -> Dict[str, Any]:
         if data.get("mode") == "live":
