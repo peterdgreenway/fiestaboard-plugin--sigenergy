@@ -1,7 +1,7 @@
-# FiestaBoard SIGENERGY Plugin
+# FiestaBoard Sigenergy Battery Management Plugin
 
 **Release:** RC1  
-**Version:** 0.1.0-rc1  
+**Version:** 0.1.0  
 **Release date:** Fri, 18-Dec-2026
 
 Native FiestaBoard plugin foundation for the SigenStor EC 10.0 SP single-phase 10 kW inverter and two 10 kWh batteries (20 kWh nominal). Designed for the Vestaboard Note (15 × 3).
