@@ -17,7 +17,7 @@ from src.plugins.base import PluginBase, PluginResult, TriggerResult
 from src.triggers import TriggerPriority
 
 logger = logging.getLogger(__name__)
-PLUGIN_VERSION = "0.3.0"
+PLUGIN_VERSION = "0.4.0"
 RELEASE_DATE = "Sat, 19-Dec-2026"
 INVERTER_MODEL = "SigenStor EC 10.0 SP"
 INVERTER_RATING_KW = 10.0
