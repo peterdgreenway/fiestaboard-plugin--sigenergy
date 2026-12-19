@@ -1,29 +1,147 @@
 {
   "id": "sigenergy",
-  "name": "SIGENERGY",
+  "name": "Sigenergy Battery Management",
   "version": "0.1.0",
-  "description": "SIGENERGY SigenStor energy monitoring foundation for FiestaBoard and Vestaboard Note.",
+  "description": "Sigenergy Battery Management for SigenStor energy storage systems, FiestaBoard and Vestaboard Note.",
   "author": "petergreenway",
   "icon": "zap",
   "category": "data",
   "repository": "https://github.com/peterdgreenway/fiestaboard-plugin--sigenergy",
   "documentation": "README.md",
   "min_refresh_seconds": 30,
-  "teaser": "SIGENERGY      ",
-  "previews": [{"device_type":"note","rows":["SIGEN  SIM     ","SOLAR   5.8KW  ","BATT     82%   "]}],
+  "teaser": "SIGEN BATTERY  ",
+  "previews": [
+    {
+      "device_type": "note",
+      "rows": [
+        "SIGEN BATTERY  ",
+        "SOLAR   5.8KW  ",
+        "BATT     82%   "
+      ]
+    }
+  ],
   "settings_schema": {
     "type": "object",
     "properties": {
-      "mode": {"type":"string","title":"Data mode","description":"Simulator for development; live performs TCP diagnostics only until verified register decoding is implemented.","enum":["simulator","live"],"default":"simulator"},
-      "inverter_ip": {"type":"string","title":"Inverter IP address","description":"Reserved address on the house IoT network (192.168.101.x). Leave blank until installation.","default":""},
-      "modbus_port": {"type":"integer","title":"Modbus TCP port","default":502,"minimum":1,"maximum":65535},
-      "device_id": {"type":"integer","title":"Modbus device ID","description":"Configurable Modbus unit/device identifier.","default":1,"minimum":0,"maximum":255},
-      "timeout_seconds": {"type":"number","title":"Connection timeout (seconds)","default":3,"minimum":1,"maximum":15},
-      "refresh_seconds": {"type":"integer","title":"Refresh interval (seconds)","default":120,"minimum":30,"maximum":3600},
-      "battery_capacity_kwh": {"type":"number","title":"Nominal battery capacity (kWh)","description":"Two 10 kWh battery modules; 20 kWh nominal total, not necessarily usable capacity.","default":20,"minimum":1,"maximum":200},
-      "display_page": {"type":"string","title":"Vestaboard Note page","enum":["overview","battery","solar","grid","ev"],"default":"overview"}
+      "mode": {
+        "type": "string",
+        "title": "Data mode",
+        "description": "Simulator for development; live performs TCP diagnostics only until verified register decoding is implemented.",
+        "enum": [
+          "simulator",
+          "live"
+        ],
+        "default": "simulator"
+      },
+      "inverter_ip": {
+        "type": "string",
+        "title": "Inverter IP address",
+        "description": "Reserved address on the house IoT network (192.168.101.x). Leave blank until installation.",
+        "default": ""
+      },
+      "modbus_port": {
+        "type": "integer",
+        "title": "Modbus TCP port",
+        "default": 502,
+        "minimum": 1,
+        "maximum": 65535
+      },
+      "device_id": {
+        "type": "integer",
+        "title": "Modbus device ID",
+        "description": "Configurable Modbus unit/device identifier.",
+        "default": 1,
+        "minimum": 0,
+        "maximum": 255
+      },
+      "timeout_seconds": {
+        "type": "number",
+        "title": "Connection timeout (seconds)",
+        "default": 3,
+        "minimum": 1,
+        "maximum": 15
+      },
+      "refresh_seconds": {
+        "type": "integer",
+        "title": "Refresh interval (seconds)",
+        "default": 120,
+        "minimum": 30,
+        "maximum": 3600
+      },
+      "battery_capacity_kwh": {
+        "type": "number",
+        "title": "Nominal battery capacity (kWh)",
+        "description": "Two 10 kWh battery modules; 20 kWh nominal total, not necessarily usable capacity.",
+        "default": 20,
+        "minimum": 1,
+        "maximum": 200
+      },
+      "display_page": {
+        "type": "string",
+        "title": "Vestaboard Note page",
+        "enum": [
+          "overview",
+          "battery",
+          "solar",
+          "grid",
+          "ev"
+        ],
+        "default": "overview"
+      }
     }
   },
-  "variables": {"simple":["plugin_version","release_date","mode","data_source","connection_status","inverter_ip","device_id","inverter_model","inverter_rating_kw","battery_capacity_kwh","battery_soc_percent","battery_power_kw","battery_energy_kwh","solar_power_kw","solar_today_kwh","house_power_kw","grid_power_kw","ev_charger_power_kw","telemetry_status","note_block","note_row1","note_row2","note_row3","last_updated"]},
-  "max_lengths": {"plugin_version":20,"release_date":20,"mode":12,"data_source":12,"connection_status":32,"inverter_ip":15,"device_id":3,"inverter_model":24,"inverter_rating_kw":8,"battery_capacity_kwh":8,"battery_soc_percent":8,"battery_power_kw":8,"battery_energy_kwh":8,"solar_power_kw":8,"solar_today_kwh":8,"house_power_kw":8,"grid_power_kw":8,"ev_charger_power_kw":8,"telemetry_status":24,"note_block":47,"note_row1":15,"note_row2":15,"note_row3":15,"last_updated":25}
+  "variables": {
+    "simple": [
+      "plugin_version",
+      "release_date",
+      "mode",
+      "data_source",
+      "connection_status",
+      "inverter_ip",
+      "device_id",
+      "inverter_model",
+      "inverter_rating_kw",
+      "battery_capacity_kwh",
+      "battery_soc_percent",
+      "battery_power_kw",
+      "battery_energy_kwh",
+      "solar_power_kw",
+      "solar_today_kwh",
+      "house_power_kw",
+      "grid_power_kw",
+      "ev_charger_power_kw",
+      "telemetry_status",
+      "note_block",
+      "note_row1",
+      "note_row2",
+      "note_row3",
+      "last_updated"
+    ]
+  },
+  "max_lengths": {
+    "plugin_version": 20,
+    "release_date": 20,
+    "mode": 12,
+    "data_source": 12,
+    "connection_status": 32,
+    "inverter_ip": 15,
+    "device_id": 3,
+    "inverter_model": 24,
+    "inverter_rating_kw": 8,
+    "battery_capacity_kwh": 8,
+    "battery_soc_percent": 8,
+    "battery_power_kw": 8,
+    "battery_energy_kwh": 8,
+    "solar_power_kw": 8,
+    "solar_today_kwh": 8,
+    "house_power_kw": 8,
+    "grid_power_kw": 8,
+    "ev_charger_power_kw": 8,
+    "telemetry_status": 24,
+    "note_block": 47,
+    "note_row1": 15,
+    "note_row2": 15,
+    "note_row3": 15,
+    "last_updated": 25
+  }
 }
