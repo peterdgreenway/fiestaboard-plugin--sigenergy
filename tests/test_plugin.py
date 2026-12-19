@@ -223,3 +223,52 @@ def test_battery_temperature_and_inverter_fault_alerts():
         assert p.check_triggers() == []
         assert [x.trigger_id for x in p.check_triggers()] == ["SIGENERGY.BATTERY_TEMPERATURE_HIGH"]
         assert [x.trigger_id for x in p.check_triggers()] == ["SIGENERGY.INVERTER_FAULT"]
+
+
+def test_status_change_timestamp_and_message_are_captured():
+    from datetime import datetime as RealDateTime
+    class FixedDateTime:
+        @staticmethod
+        def now(tz=None):
+            return RealDateTime(2026, 12, 19, 10, 23, tzinfo=tz)
+    p = Plugin({})
+    with patch.object(mod, "datetime", FixedDateTime):
+        message = p._record_status_change("grid_export", "ignored")
+    assert message == "Grid export started 10:23"
+    assert p._event_attributes["grid_export_time"] == "10:23"
+    assert p._event_attributes["last_status_change_time"] == "10:23"
+    assert p._event_attributes["last_status_change_message"] == "Grid export started 10:23"
+    assert p._event_attributes["last_status_change"] == "Grid export started 10:23"
+
+def test_transition_alert_includes_timestamp_in_status_message():
+    from datetime import datetime as RealDateTime
+    class FixedDateTime:
+        @staticmethod
+        def now(tz=None):
+            return RealDateTime(2026, 12, 19, 8, 50, tzinfo=tz)
+    p = Plugin({})
+    with patch.object(mod, "datetime", FixedDateTime):
+        assert p._transition_alert("solar_generation", False, "X", ["SOLAR"], "Solar") == []
+        alerts = p._transition_alert("solar_generation", True, "SIGENERGY.SOLAR_GENERATION_STARTED", ["SIGENERGY", "SOLAR", "GENERATION ON"], "Solar")
+    assert alerts[0].message == "Solar generation started 08:50"
+    assert p._event_attributes["solar_generation_time"] == "08:50"
+
+def test_all_published_note_rows_and_trigger_lines_respect_15_char_limit():
+    p = Plugin({})
+    for page in ("overview", "battery", "solar", "grid", "house", "ev", "system"):
+        p.config = {"mode": "simulator", "display_page": page}
+        d = p.fetch_data().data
+        assert all(len(d[f"note_row{i}"]) == 15 for i in (1, 2, 3))
+    lines = mod._wrap_lines(["Solar generation started", "Exporting to the grid now"])
+    assert lines
+    assert all(len(line) <= 15 for line in lines)
+    assert lines == ["Solar", "generation", "started"]
+
+def test_status_event_attributes_are_exposed_by_fetch_data():
+    p = Plugin({})
+    p._event_attributes["grid_export_time"] = "10:23"
+    p._event_attributes["last_status_change_time"] = "10:23"
+    p._event_attributes["last_status_change_message"] = "Grid export started 10:23"
+    d = p.fetch_data().data
+    assert d["grid_export_time"] == "10:23"
+    assert d["last_status_change_message"] == "Grid export started 10:23"
