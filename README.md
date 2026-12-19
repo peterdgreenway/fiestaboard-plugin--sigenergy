@@ -8,7 +8,7 @@ Native FiestaBoard plugin foundation for the SigenStor EC 10.0 SP single-phase 1
 
 ## RC2 status
 
-RC1 includes a simulator, configurable inverter IP/port/device ID, Note formatting, and a safe Modbus TCP reachability diagnostic. It intentionally does not invent SIGENERGY register addresses, data types or scaling. Live mode tests TCP reachability only; measurements remain unavailable until the exact installer/firmware register map is verified. No Modbus writes or inverter controls are implemented.
+RC2 includes the RC1 simulator, configurable inverter IP/port/device ID, Note formatting, safe Modbus TCP reachability diagnostics, and native FiestaBoard event triggers for battery limits and grid export. It intentionally does not invent SIGENERGY register addresses, data types or scaling. Live mode tests TCP reachability only; measurements remain unavailable until the exact installer/firmware register map is verified. No Modbus writes or inverter controls are implemented.
 
 ## Configuration
 
