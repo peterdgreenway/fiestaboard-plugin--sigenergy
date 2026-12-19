@@ -78,6 +78,15 @@ Each detected transition records a local Europe/London time in `HH:MM` format. T
 
 All display rows are word-wrapped, never truncated mid-word unless a single word itself exceeds 15 characters, in which case that token is split. Each emitted Note row is at most 15 characters; output is limited to the Note's three rows.
 
+
+## Daily status-change history log
+
+When the plugin is running in live mode and a monitored status transition is detected, it appends a concise entry to the shared FiestaBoard Application Logs mount:
+
+`/application_logs/Sigenergy Battery Management Status Log/Logs/YYYY/Month/`
+
+The daily filename is `YYYY-Mmm-DD, Sigenergy Battery Management Status Log For Weekday.log`. Entries use Europe/London local time and include the timestamp, result, source, event key, readable status message and the same 72-hyphen separator used by the other application logs. The plugin creates the year/month folders as required and appends to the existing day's file. Simulator/demo events are deliberately excluded. A filesystem logging failure is recorded in the plugin log and does not interrupt telemetry or alert processing.
+
 ## Alert triggers
 
 All alerts are urgent, last 120 seconds, and use FiestaBoard's normal trigger handling (including silence mode and dismissal). They fire on a detected transition into a condition, rather than continuously while it remains active.
