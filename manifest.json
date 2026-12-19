@@ -1,8 +1,8 @@
 {
   "id": "sigenergy",
   "name": "Sigenergy Battery Management",
-  "version": "0.1.0",
-  "description": "Sigenergy Battery Management for SigenStor energy storage systems, FiestaBoard and Vestaboard Note.",
+  "version": "0.2.0",
+  "description": "Sigenergy Battery Management for SigenStor energy storage systems, including urgent battery and grid-export alerts for FiestaBoard and Vestaboard Note.",
   "author": "petergreenway",
   "icon": "zap",
   "category": "data",
@@ -143,5 +143,6 @@
     "note_row2": 15,
     "note_row3": 15,
     "last_updated": 25
-  }
+  },
+  "supports_triggers": true
 }
