@@ -10,7 +10,7 @@ from typing import Any, Dict, List, Tuple
 from src.plugins.base import PluginBase, PluginResult
 
 logger = logging.getLogger(__name__)
-PLUGIN_VERSION = "0.1.0-rc1"
+PLUGIN_VERSION = "0.1.0"
 RELEASE_DATE = "Fri, 18-Dec-2026"
 INVERTER_MODEL = "SigenStor EC 10.0 SP"
 INVERTER_RATING_KW = 10.0
