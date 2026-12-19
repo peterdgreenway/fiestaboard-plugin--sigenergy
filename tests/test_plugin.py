@@ -138,7 +138,7 @@ def test_simulator_exposes_full_telemetry_and_derived_model():
     required = [
         "battery_charge_power_kw", "battery_discharge_power_kw", "battery_temperature_c",
         "battery_health_percent", "battery_cycles", "battery_time_to_full_minutes",
-        "battery_time_to_empty_minutes", "solar_yesterday_kwh", "solar_power_peak_kw",
+        "solar_yesterday_kwh", "solar_power_peak_kw",
         "solar_energy_total_kwh", "solar_forecast_kwh", "grid_import_today_kwh",
         "grid_export_today_kwh", "grid_import_total_kwh", "grid_export_total_kwh",
         "self_consumption_percent", "self_sufficiency_percent", "inverter_temperature_c",
@@ -149,6 +149,7 @@ def test_simulator_exposes_full_telemetry_and_derived_model():
     assert all(k in d and d[k] is not None for k in required)
     assert d["battery_capacity_kwh"] == 20
     assert d["battery_time_to_full_minutes"] > 0
+    assert d["battery_time_to_empty_minutes"] is None  # charging, so no discharge ETA
     assert d["self_consumption_percent"] is not None
     assert d["self_sufficiency_percent"] == 100.0
     assert d["data_quality"] == "SIMULATED"
