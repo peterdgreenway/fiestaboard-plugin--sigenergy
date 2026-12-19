@@ -1,9 +1,10 @@
-"""Tests for Sigenergy Battery Management plugin RC1."""
+"""Tests for Sigenergy Battery Management plugin RC2."""
 import importlib.util
 import sys
 from pathlib import Path
 from types import ModuleType
 from unittest.mock import patch
+from enum import IntEnum
 
 fake_base = ModuleType("src.plugins.base")
 class PluginBase:
@@ -12,9 +13,20 @@ class PluginBase:
     def clear_cache(self):
         pass
 class PluginResult:
-    def __init__(self, available=True, data=None, error=None):
+    def __init__(self, available=True, data=None, error=None, **kwargs):
         self.available, self.data, self.error = available, data or {}, error
-fake_base.PluginBase, fake_base.PluginResult = PluginBase, PluginResult
+class TriggerResult:
+    def __init__(self, **kwargs):
+        self.__dict__.update(kwargs)
+fake_base.PluginBase, fake_base.PluginResult, fake_base.TriggerResult = PluginBase, PluginResult, TriggerResult
+fake_triggers = ModuleType("src.triggers")
+class TriggerPriority(IntEnum):
+    AMBIENT = 10
+    NOTABLE = 50
+    URGENT = 80
+    CRITICAL = 100
+fake_triggers.TriggerPriority = TriggerPriority
+sys.modules["src.triggers"] = fake_triggers
 sys.modules.setdefault("src", ModuleType("src"))
 sys.modules.setdefault("src.plugins", ModuleType("src.plugins"))
 sys.modules["src.plugins.base"] = fake_base
@@ -28,8 +40,8 @@ Plugin = mod.SigenergyPlugin
 def test_identity_and_release_fields():
     p = Plugin({})
     assert p.plugin_id == "sigenergy"
-    assert p.plugin_version == "0.1.0"
-    assert p.release_date == "Fri, 18-Dec-2026"
+    assert p.plugin_version == "0.2.0"
+    assert p.release_date == "Sat, 19-Dec-2026"
 
 def test_simulator_note_format_and_capacity():
     p = Plugin({})
@@ -74,3 +86,46 @@ def test_battery_page():
     p.config = {"mode":"simulator","display_page":"battery"}
     result = p.fetch_data()
     assert "BATTERY" in result.data["note_row1"]
+
+
+def _trigger_data(soc, grid):
+    return PluginResult(available=True, data={"battery_soc_percent": soc, "grid_power_kw": grid})
+
+def test_empty_battery_alert_fires_once_on_transition():
+    p = Plugin({})
+    with patch.object(p, "fetch_data", side_effect=[_trigger_data(0, 0), _trigger_data(0, 0), _trigger_data(10, 0), _trigger_data(0, 0)]):
+        first = p.check_triggers()
+        assert [x.trigger_id for x in first] == ["SIGENERGY.BATTERY_ALERT_EMPTY"]
+        assert first[0].formatted_lines == ["SIGENERGY", "BATTERY", "IS EMPTY!"]
+        assert p.check_triggers() == []
+        assert p.check_triggers() == []
+        again = p.check_triggers()
+        assert [x.trigger_id for x in again] == ["SIGENERGY.BATTERY_ALERT_EMPTY"]
+
+def test_full_battery_alert_fires_with_requested_display():
+    p = Plugin({})
+    with patch.object(p, "fetch_data", return_value=_trigger_data(100, 0)):
+        alerts = p.check_triggers()
+    assert [x.trigger_id for x in alerts] == ["SIGENERGY.BATTERY_ALERT_FULL"]
+    assert alerts[0].formatted_lines == ["SIGENERGY", "BATTERY", "IS FULL"]
+
+def test_grid_export_alert_fires_only_when_export_starts():
+    p = Plugin({})
+    with patch.object(p, "fetch_data", side_effect=[
+        _trigger_data(50, 0.2), _trigger_data(50, -0.4),
+        _trigger_data(50, -1.2), _trigger_data(50, 0.1),
+        _trigger_data(50, -0.2),
+    ]):
+        assert p.check_triggers() == []
+        started = p.check_triggers()
+        assert [x.trigger_id for x in started] == ["SIGENERGY.GRID_EXPORT_STARTED"]
+        assert started[0].formatted_lines == ["SIGENERGY", "BATTERY", "EXPORTING GRID"]
+        assert p.check_triggers() == []
+        assert p.check_triggers() == []
+        restarted = p.check_triggers()
+        assert [x.trigger_id for x in restarted] == ["SIGENERGY.GRID_EXPORT_STARTED"]
+
+def test_live_unavailable_telemetry_does_not_fire_alerts():
+    p = Plugin({})
+    p.config = {"mode":"live", "inverter_ip":""}
+    assert p.check_triggers() == []
