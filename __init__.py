@@ -323,7 +323,7 @@ class SigenergyPlugin(PluginBase):
         )
         log_path = month_folder / filename
         entry = (
-            f"{local_time.strftime('%Y-%m-%d %H:%M:%S')}\n"
+            f"{local_time.strftime('%a, %d-%b-%Y %H:%M.%S')}\n"
             "Result: RECORDED\n"
             "Source: Sigenergy Battery Management\n"
             f"Event: {event_key}\n"
