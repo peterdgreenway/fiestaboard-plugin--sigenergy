@@ -1,14 +1,16 @@
 # FiestaBoard Sigenergy Battery Management Plugin
 
-**Release:** RC3  
-**Version:** 0.3.0  
+**Release:** RC4  
+**Version:** 0.4.0  
 **Release date:** Sat, 19-Dec-2026
 
 A broad energy-monitoring plugin for the SigenStor EC 10.0 SP single-phase 10 kW inverter and two 10 kWh battery modules (20 kWh nominal storage), designed for FiestaBoard and the 15 × 3 Vestaboard Note.
 
-## RC3 scope
+## RC4 scope
 
-RC3 expands the plugin from a small battery display into a flexible energy telemetry model:
+RC4 adds per-event local HH:MM timestamps, a concise last-status-change message, and word-wrapped display output with a hard 15-character maximum per Note row.
+
+RC4 expands the plugin from a small battery display into a flexible energy telemetry model:
 
 - Battery state, power, stored energy, charge/discharge power, temperature, health and cycle count.
 - Solar current power, daily/yesterday energy, peak power, lifetime energy and forecast estimate.
@@ -69,6 +71,12 @@ The forecast is an estimate, not an inverter measurement.
 `plugin_version`, `release_date`, `mode`, `data_source`, `connection_status`, `inverter_ip`, `modbus_port`, `device_id`, `inverter_model`, `inverter_rating_kw`, `battery_capacity_kwh`, `telemetry_status`, `data_quality`, `derived_metrics_note`, `last_updated`, `note_block`, `note_row1`, `note_row2`, `note_row3`.
 
 The derived estimates are marked by `derived_metrics_note = ESTIMATES`. In live mode, fields remain null and `data_quality = UNAVAILABLE` until a verified decoder is added.
+
+## Event timestamp and status attributes
+
+Each detected transition records a local Europe/London time in `HH:MM` format. The plugin exposes `last_status_change_time`, `last_status_change_message` (also available as `last_status_change`), plus individual timestamps: `battery_empty_time`, `battery_full_time`, `battery_low_time`, `battery_charging_time`, `battery_discharging_time`, `solar_generation_time`, `grid_import_time`, `grid_export_time`, `battery_temperature_high_time`, and `inverter_fault_time`. For example, a grid export transition at 10:23 sets `grid_export_time = 10:23` and `last_status_change_message = Grid export started 10:23`. These are held in plugin memory and reset when the plugin is reconfigured or restarted.
+
+All display rows are word-wrapped, never truncated mid-word unless a single word itself exceeds 15 characters, in which case that token is split. Each emitted Note row is at most 15 characters; output is limited to the Note's three rows.
 
 ## Alert triggers
 
