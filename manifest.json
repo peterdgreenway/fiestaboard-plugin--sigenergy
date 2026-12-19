@@ -170,7 +170,20 @@
       "note_row1",
       "note_row2",
       "note_row3",
-      "last_updated"
+      "last_updated",
+      "last_status_change_time",
+      "last_status_change_message",
+      "last_status_change",
+      "battery_empty_time",
+      "battery_full_time",
+      "battery_low_time",
+      "battery_charging_time",
+      "battery_discharging_time",
+      "solar_generation_time",
+      "grid_import_time",
+      "grid_export_time",
+      "battery_temperature_high_time",
+      "inverter_fault_time"
     ]
   },
   "max_lengths": {
@@ -226,7 +239,20 @@
     "note_row1": 15,
     "note_row2": 15,
     "note_row3": 15,
-    "last_updated": 25
+    "last_updated": 25,
+    "last_status_change_time": 5,
+    "last_status_change_message": 80,
+    "last_status_change": 80,
+    "battery_empty_time": 5,
+    "battery_full_time": 5,
+    "battery_low_time": 5,
+    "battery_charging_time": 5,
+    "battery_discharging_time": 5,
+    "solar_generation_time": 5,
+    "grid_import_time": 5,
+    "grid_export_time": 5,
+    "battery_temperature_high_time": 5,
+    "inverter_fault_time": 5
   },
   "supports_triggers": true
 }
