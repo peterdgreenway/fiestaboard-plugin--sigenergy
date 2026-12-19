@@ -272,3 +272,34 @@ def test_status_event_attributes_are_exposed_by_fetch_data():
     d = p.fetch_data().data
     assert d["grid_export_time"] == "10:23"
     assert d["last_status_change_message"] == "Grid export started 10:23"
+
+
+def test_live_status_change_is_appended_to_daily_application_log(tmp_path):
+    from datetime import datetime as RealDateTime
+    class FixedDateTime:
+        @staticmethod
+        def now(tz=None):
+            return RealDateTime(2026, 12, 19, 18, 52, 14, tzinfo=tz)
+    p = Plugin({})
+    p.config = {"mode": "live"}
+    with patch.object(mod, "datetime", FixedDateTime), patch.object(mod, "STATUS_LOG_ROOT", tmp_path):
+        message = p._record_status_change("grid_export", "ignored")
+    assert message == "Grid export started 18:52"
+    log_path = tmp_path / "2026" / "December" / (
+        "2026-Dec-19, Sigenergy Battery Management Status Log For Saturday.log"
+    )
+    contents = log_path.read_text(encoding="utf-8")
+    assert "2026-12-19 18:52:14" in contents
+    assert "Result: RECORDED" in contents
+    assert "Source: Sigenergy Battery Management" in contents
+    assert "Event: grid_export" in contents
+    assert "Message: Grid export started 18:52" in contents
+    assert "-" * 72 in contents
+
+
+def test_simulator_status_changes_do_not_write_application_log(tmp_path):
+    p = Plugin({})
+    p.config = {"mode": "simulator"}
+    with patch.object(mod, "STATUS_LOG_ROOT", tmp_path):
+        p._record_status_change("grid_export", "ignored")
+    assert list(tmp_path.rglob("*.log")) == []
