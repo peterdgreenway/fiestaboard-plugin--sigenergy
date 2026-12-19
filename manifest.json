@@ -1,7 +1,7 @@
 {
   "id": "sigenergy",
   "name": "SIGENERGY",
-  "version": "0.1.0-rc1",
+  "version": "0.1.0",
   "description": "SIGENERGY SigenStor energy monitoring foundation for FiestaBoard and Vestaboard Note.",
   "author": "petergreenway",
   "icon": "zap",
