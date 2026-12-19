@@ -319,7 +319,7 @@ class SigenergyPlugin(PluginBase):
             batt = v.get("battery_power_kw")
             if isinstance(batt, (int, float)):
                 alerts += self._transition_alert("battery_charging", batt > 0.05,
-                    "SIGENERGY.BATTERY_CHARGING_STARTED", ["SIGENERGY", "BATTERY", "CHARGING STARTED"],
+                    "SIGENERGY.BATTERY_CHARGING_STARTED", ["SIGENERGY", "BATTERY", "CHARGING NOW"],
                     "SIGENERGY BATTERY CHARGING STARTED")
                 alerts += self._transition_alert("battery_discharging", batt < -0.05,
                     "SIGENERGY.BATTERY_DISCHARGING_STARTED", ["SIGENERGY", "BATTERY", "DISCHARGING"],
@@ -329,7 +329,7 @@ class SigenergyPlugin(PluginBase):
             solar_limit = float(self.config.get("solar_active_threshold_kw", 0.10))
             if isinstance(solar, (int, float)):
                 alerts += self._transition_alert("solar_generation", solar >= solar_limit,
-                    "SIGENERGY.SOLAR_GENERATION_STARTED", ["SIGENERGY", "SOLAR", "GENERATION STARTED"],
+                    "SIGENERGY.SOLAR_GENERATION_STARTED", ["SIGENERGY", "SOLAR", "GENERATION ON"],
                     "SIGENERGY SOLAR GENERATION STARTED")
 
             temp = v.get("battery_temperature_c")
