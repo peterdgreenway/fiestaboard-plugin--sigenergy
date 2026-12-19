@@ -85,7 +85,7 @@ When the plugin is running in live mode and a monitored status transition is det
 
 `/application_logs/Sigenergy Battery Management Status Log/Logs/YYYY/Month/`
 
-The daily filename is `YYYY-Mmm-DD, Sigenergy Battery Management Status Log For Weekday.log`. Entries use Europe/London local time and include the timestamp, result, source, event key, readable status message and the same 72-hyphen separator used by the other application logs. The plugin creates the year/month folders as required and appends to the existing day's file. Simulator/demo events are deliberately excluded. A filesystem logging failure is recorded in the plugin log and does not interrupt telemetry or alert processing.
+The daily filename is `YYYY-Mmm-DD, Sigenergy Battery Management Status Log For Weekday.log`. Entries use Europe/London local time and the exact timestamp format `ddd, DD-MMM-YYYY HH:MM.SS` (for example, `Sat, 19-Dec-2026 18:52.14`). Each entry includes the timestamp, result, source, event key, readable status message and the same 72-hyphen separator used by the other application logs. The plugin creates the year/month folders as required and appends to the existing day's file. Simulator/demo events are deliberately excluded. A filesystem logging failure is recorded in the plugin log and does not interrupt telemetry or alert processing.
 
 ## Alert triggers
 
