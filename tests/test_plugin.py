@@ -1,4 +1,4 @@
-"""Tests for SIGENERGY plugin RC1."""
+"""Tests for Sigenergy Battery Management plugin RC1."""
 import importlib.util
 import sys
 from pathlib import Path
@@ -28,7 +28,7 @@ Plugin = mod.SigenergyPlugin
 def test_identity_and_release_fields():
     p = Plugin({})
     assert p.plugin_id == "sigenergy"
-    assert p.plugin_version == "0.1.0-rc1"
+    assert p.plugin_version == "0.1.0"
     assert p.release_date == "Fri, 18-Dec-2026"
 
 def test_simulator_note_format_and_capacity():
