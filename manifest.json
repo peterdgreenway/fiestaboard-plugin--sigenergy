@@ -1,7 +1,7 @@
 {
   "id": "sigenergy",
   "name": "Sigenergy Battery Management",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Expanded Sigenergy energy monitoring for SigenStor: battery, solar, grid, household, EV, inverter telemetry, derived energy estimates, Note layouts and transition alerts.",
   "author": "petergreenway",
   "icon": "zap",
