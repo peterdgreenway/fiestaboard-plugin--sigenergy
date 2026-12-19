@@ -307,7 +307,19 @@ class SigenergyPlugin(PluginBase):
         """Persist a local Europe/London HH:MM timestamp and readable event text."""
         event_time = datetime.now(ZoneInfo("Europe/London")).strftime("%H:%M")
         self._event_attributes[f"{event_key}_time"] = event_time
-        message = f"{label} {event_time}"
+        labels = {
+            "battery_empty": "Battery empty",
+            "battery_full": "Battery full",
+            "battery_low": "Battery low",
+            "battery_charging": "Battery charging started",
+            "battery_discharging": "Battery discharging started",
+            "solar_generation": "Solar generation started",
+            "grid_import": "Grid import started",
+            "grid_export": "Grid export started",
+            "battery_temperature_high": "Battery temperature high",
+            "inverter_fault": "Inverter fault detected",
+        }
+        message = f"{labels.get(event_key, label)} {event_time}"
         self._event_attributes["last_status_change_time"] = event_time
         self._event_attributes["last_status_change_message"] = message
         self._event_attributes["last_status_change"] = message
@@ -389,7 +401,7 @@ class SigenergyPlugin(PluginBase):
             temp = v.get("battery_temperature_c")
             temp_limit = float(self.config.get("battery_temperature_high_c", 45))
             if isinstance(temp, (int, float)):
-                alerts += self._transition_alert("battery_hot", temp >= temp_limit,
+                alerts += self._transition_alert("battery_temperature_high", temp >= temp_limit,
                     "SIGENERGY.BATTERY_TEMPERATURE_HIGH", ["SIGENERGY", "BATTERY TEMP", "HIGH " + f"{temp:.1f}C"],
                     f"SIGENERGY BATTERY TEMPERATURE HIGH: {temp:.1f}C")
 
