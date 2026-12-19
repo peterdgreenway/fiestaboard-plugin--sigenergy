@@ -1,45 +1,112 @@
 # FiestaBoard Sigenergy Battery Management Plugin
 
-**Release:** RC2  
-**Version:** 0.2.0  
+**Release:** RC3  
+**Version:** 0.3.0  
 **Release date:** Sat, 19-Dec-2026
 
-Native FiestaBoard plugin foundation for the SigenStor EC 10.0 SP single-phase 10 kW inverter and two 10 kWh batteries (20 kWh nominal). Designed for the Vestaboard Note (15 × 3).
+A broad energy-monitoring plugin for the SigenStor EC 10.0 SP single-phase 10 kW inverter and two 10 kWh battery modules (20 kWh nominal storage), designed for FiestaBoard and the 15 × 3 Vestaboard Note.
 
-## RC2 status
+## RC3 scope
 
-RC2 includes the RC1 simulator, configurable inverter IP/port/device ID, Note formatting, safe Modbus TCP reachability diagnostics, and native FiestaBoard event triggers for battery limits and grid export. It intentionally does not invent SIGENERGY register addresses, data types or scaling. Live mode tests TCP reachability only; measurements remain unavailable until the exact installer/firmware register map is verified. No Modbus writes or inverter controls are implemented.
+RC3 expands the plugin from a small battery display into a flexible energy telemetry model:
+
+- Battery state, power, stored energy, charge/discharge power, temperature, health and cycle count.
+- Solar current power, daily/yesterday energy, peak power, lifetime energy and forecast estimate.
+- Household load, grid import/export power and daily/lifetime import/export energy.
+- EV charger power.
+- Inverter temperature, power, status, fault/warning codes and efficiency.
+- Grid voltage/frequency and system operating mode.
+- Derived battery time-to-full/time-to-empty, solar self-consumption and household self-sufficiency estimates.
+- Seven Note layouts: overview, battery, solar, grid, house, EV and system.
+- Transition-based urgent alerts for battery empty/full/low, charging/discharging starts, solar generation start, grid import/export start, high battery temperature and inverter faults.
+
+## Important live-mode limitation
+
+The full attribute model is implemented, but **live Modbus telemetry decoding is not enabled yet**. Live mode currently checks TCP reachability only and returns telemetry measurements as null. This is deliberate: the exact register definitions, function codes, data types, signedness, word order, scaling and device/unit IDs must be verified for the installed inverter and firmware before any register reads are trusted.
+
+Do not interpret simulator values as readings from your installation. The simulator is for developing and testing FiestaBoard templates before the system is installed. The plugin performs no Modbus writes and exposes no inverter controls.
 
 ## Configuration
 
 - Data mode: simulator (default) or live
-- Inverter IP: blank until installation; expected house IoT subnet 192.168.101.x
-- Modbus TCP port: 502 by default, configurable
-- Modbus device ID: configurable, default 1
+- Inverter IP: leave blank until installation; house IoT network target is 192.168.101.x
+- Modbus TCP port: 502 by default
+- Modbus device ID: configurable; confirm the correct inverter/plant unit ID with the installer
 - Timeout: 3 seconds
 - Refresh: 120 seconds
-- Nominal battery capacity: 20 kWh
-- Display page: overview, battery, solar, grid or EV
+- Nominal battery capacity: 20 kWh (two 10 kWh modules; usable capacity may differ)
+- Display page: overview, battery, solar, grid, house, EV or system
+- Low battery alert threshold: 15% by default
+- High battery temperature alert threshold: 45°C by default
+- Solar generation start threshold: 0.10 kW by default
+
+## Attributes
+
+### Battery
+
+`battery_soc_percent`, `battery_power_kw`, `battery_energy_kwh`, `battery_charge_power_kw`, `battery_discharge_power_kw`, `battery_temperature_c`, `battery_health_percent`, `battery_cycles`, `battery_time_to_full_minutes`, `battery_time_to_empty_minutes`.
+
+**Power convention:** positive `battery_power_kw` means charging; negative means discharging. Charge and discharge power are exposed as separate non-negative values.
+
+### Solar
+
+`solar_power_kw`, `solar_today_kwh`, `solar_yesterday_kwh`, `solar_power_peak_kw`, `solar_energy_total_kwh`, `solar_forecast_kwh`.
+
+The forecast is an estimate, not an inverter measurement.
+
+### House, grid and EV
+
+`house_power_kw`, `grid_power_kw`, `grid_import_today_kwh`, `grid_export_today_kwh`, `grid_import_total_kwh`, `grid_export_total_kwh`, `self_consumption_percent`, `self_sufficiency_percent`, `ev_charger_power_kw`.
+
+**Grid convention:** positive `grid_power_kw` means import; negative means export. Self-consumption and self-sufficiency are derived estimates and should be treated as instantaneous indicators unless/until daily energy-based calculations are added.
+
+### Inverter and electrical supply
+
+`inverter_temperature_c`, `inverter_power_kw`, `inverter_status`, `inverter_fault_code`, `inverter_warning_code`, `inverter_efficiency_percent`, `system_operating_mode`, `grid_voltage_v`, `grid_frequency_hz`.
+
+### Plugin and diagnostic fields
+
+`plugin_version`, `release_date`, `mode`, `data_source`, `connection_status`, `inverter_ip`, `modbus_port`, `device_id`, `inverter_model`, `inverter_rating_kw`, `battery_capacity_kwh`, `telemetry_status`, `data_quality`, `derived_metrics_note`, `last_updated`, `note_block`, `note_row1`, `note_row2`, `note_row3`.
+
+The derived estimates are marked by `derived_metrics_note = ESTIMATES`. In live mode, fields remain null and `data_quality = UNAVAILABLE` until a verified decoder is added.
+
+## Alert triggers
+
+All alerts are urgent, last 120 seconds, and use FiestaBoard's normal trigger handling (including silence mode and dismissal). They fire on a detected transition into a condition, rather than continuously while it remains active.
+
+| Trigger ID | Condition |
+|---|---|
+| `SIGENERGY.BATTERY_ALERT_EMPTY` | Battery reaches 0% |
+| `SIGENERGY.BATTERY_ALERT_FULL` | Battery reaches 100% |
+| `SIGENERGY.BATTERY_LOW` | SOC crosses down through configurable low threshold |
+| `SIGENERGY.BATTERY_CHARGING_STARTED` | Battery begins charging |
+| `SIGENERGY.BATTERY_DISCHARGING_STARTED` | Battery begins discharging |
+| `SIGENERGY.SOLAR_GENERATION_STARTED` | Solar power crosses configured active threshold |
+| `SIGENERGY.GRID_IMPORT_STARTED` | Grid import starts |
+| `SIGENERGY.GRID_EXPORT_STARTED` | Grid export starts |
+| `SIGENERGY.BATTERY_TEMPERATURE_HIGH` | Battery temperature reaches configured threshold |
+| `SIGENERGY.INVERTER_FAULT` | Non-zero inverter fault code appears |
+
+A condition already active at plugin startup establishes the initial state and does not generate a spurious start alert. A later clear-and-reoccur transition can alert again. These are evaluated on FiestaBoard's regular trigger-check tick, not as hardware push notifications. Solar-stop alerts are intentionally omitted to avoid treating normal night-time generation loss as a fault.
+
+## Note layouts
+
+Each layout produces exactly three rows of 15 characters:
+
+- **overview** — solar, house and battery state
+- **battery** — SOC, charge/discharge power and stored energy
+- **solar** — current generation, today's energy and peak
+- **grid** — import/export direction, power and daily import
+- **house** — household load, solar and grid power
+- **EV** — charger power and charging state
+- **system** — inverter status, operating mode and temperature
 
 ## Install
 
-Use FiestaBoard's plugin installer with this repository URL: https://github.com/peterdgreenway/fiestaboard-plugin--sigenergy
+Use FiestaBoard's plugin installer with this repository URL:
+
+https://github.com/peterdgreenway/fiestaboard-plugin--sigenergy
 
 ## Tests
 
 Run `python -m pytest -q` from the repository root.
-
-The plugin exposes read-only `plugin_version` and `release_date` attributes and template fields.
-
-
-## Urgent board alerts (RC2)
-
-The plugin supports native FiestaBoard triggers. When telemetry reports a battery state of charge of **0%** or **100%**, it fires the corresponding urgent alert:
-
-- `SIGENERGY.BATTERY_ALERT_EMPTY` — `SIGENERGY / BATTERY / IS EMPTY!`
-- `SIGENERGY.BATTERY_ALERT_FULL` — `SIGENERGY / BATTERY / IS FULL`
-- `SIGENERGY.GRID_EXPORT_STARTED` — `SIGENERGY / BATTERY / EXPORTING GRID`
-
-The grid-export alert fires on the transition into export (grid power below -0.05 kW; negative grid power is the plugin's export convention), not continuously while exporting. Each alert is urgent and remains active for 120 seconds. FiestaBoard's normal trigger rules apply, including silence mode and user dismissal.
-
-**Important:** RC2 adds the trigger mechanism and simulator-testable transition logic, but live telemetry is still pending the verified Sigenergy installer/firmware Modbus register map. In current live mode, measurements remain null, so live battery/export alerts cannot activate until that register decoding is implemented. Alerts are evaluated on FiestaBoard's trigger-check/display-loop tick; they are not a hardware push notification.
