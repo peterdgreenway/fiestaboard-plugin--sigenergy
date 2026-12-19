@@ -1,6 +1,6 @@
-"""SIGENERGY FiestaBoard plugin — simulator and safe Modbus TCP diagnostics.
+"""Sigenergy Battery Management FiestaBoard plugin — simulator and safe Modbus TCP diagnostics.
 
-RC1 intentionally avoids decoding undocumented or unverified SIGENERGY registers.
+RC1 intentionally avoids decoding undocumented or unverified SigenEnergy registers.
 """
 from __future__ import annotations
 import logging
