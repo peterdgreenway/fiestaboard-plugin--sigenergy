@@ -1,4 +1,4 @@
-# SIGENERGY Modbus register map — verification required
+# Sigenergy Battery Management — Modbus register map verification
 
 RC1 deliberately contains no hard-coded register addresses, function codes, data types, signedness, word order or scale factors. These must be verified against the installer documentation and exact inverter firmware before live decoding is enabled.
 
