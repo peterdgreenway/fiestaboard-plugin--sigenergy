@@ -1,4 +1,4 @@
-"""Tests for Sigenergy Battery Management plugin RC2."""
+"""Tests for Sigenergy Battery Management plugin RC3."""
 import importlib.util
 import sys
 from pathlib import Path
@@ -40,7 +40,7 @@ Plugin = mod.SigenergyPlugin
 def test_identity_and_release_fields():
     p = Plugin({})
     assert p.plugin_id == "sigenergy"
-    assert p.plugin_version == "0.2.0"
+    assert p.plugin_version == "0.3.0"
     assert p.release_date == "Sat, 19-Dec-2026"
 
 def test_simulator_note_format_and_capacity():
@@ -89,7 +89,7 @@ def test_battery_page():
 
 
 def _trigger_data(soc, grid):
-    return PluginResult(available=True, data={"battery_soc_percent": soc, "grid_power_kw": grid})
+    return PluginResult(available=True, data={"battery_soc_percent": soc, "grid_power_kw": grid, "battery_power_kw": 0.0, "solar_power_kw": 0.0, "battery_temperature_c": 25.0, "inverter_fault_code": 0, "data_quality": "SIMULATED"})
 
 def test_empty_battery_alert_fires_once_on_transition():
     p = Plugin({})
@@ -129,3 +129,96 @@ def test_live_unavailable_telemetry_does_not_fire_alerts():
     p = Plugin({})
     p.config = {"mode":"live", "inverter_ip":""}
     assert p.check_triggers() == []
+
+
+def test_simulator_exposes_full_telemetry_and_derived_model():
+    p = Plugin({})
+    p.config = {"mode": "simulator", "battery_capacity_kwh": 20, "display_page": "overview"}
+    d = p.fetch_data().data
+    required = [
+        "battery_charge_power_kw", "battery_discharge_power_kw", "battery_temperature_c",
+        "battery_health_percent", "battery_cycles", "battery_time_to_full_minutes",
+        "battery_time_to_empty_minutes", "solar_yesterday_kwh", "solar_power_peak_kw",
+        "solar_energy_total_kwh", "solar_forecast_kwh", "grid_import_today_kwh",
+        "grid_export_today_kwh", "grid_import_total_kwh", "grid_export_total_kwh",
+        "self_consumption_percent", "self_sufficiency_percent", "inverter_temperature_c",
+        "inverter_power_kw", "inverter_status", "inverter_fault_code",
+        "inverter_warning_code", "inverter_efficiency_percent", "system_operating_mode",
+        "grid_voltage_v", "grid_frequency_hz",
+    ]
+    assert all(k in d and d[k] is not None for k in required)
+    assert d["battery_capacity_kwh"] == 20
+    assert d["battery_time_to_full_minutes"] > 0
+    assert d["self_consumption_percent"] is not None
+    assert d["self_sufficiency_percent"] == 100.0
+    assert d["data_quality"] == "SIMULATED"
+
+def test_all_note_pages_are_supported_and_exact_width():
+    p = Plugin({})
+    for page in ("overview", "battery", "solar", "grid", "house", "ev", "system"):
+        p.config = {"mode": "simulator", "display_page": page}
+        d = p.fetch_data().data
+        assert all(len(d[f"note_row{i}"]) == 15 for i in (1, 2, 3))
+
+def test_live_mode_keeps_all_new_measurements_unavailable():
+    p = Plugin({})
+    p.config = {"mode": "live", "inverter_ip": ""}
+    d = p.fetch_data().data
+    assert d["battery_temperature_c"] is None
+    assert d["solar_forecast_kwh"] is None
+    assert d["grid_export_today_kwh"] is None
+    assert d["self_consumption_percent"] is None
+    assert d["data_quality"] == "UNAVAILABLE"
+
+def test_configurable_thresholds_validated():
+    p = Plugin({})
+    assert p.validate_config({
+        "battery_low_threshold_percent": 12,
+        "battery_temperature_high_c": 48,
+        "solar_active_threshold_kw": 0.2,
+        "display_page": "system",
+    }) == []
+    errors = p.validate_config({"battery_low_threshold_percent": 80, "battery_temperature_high_c": 10, "solar_active_threshold_kw": 0})
+    assert len(errors) == 3
+
+def test_low_battery_alert_fires_only_on_crossing():
+    p = Plugin({})
+    low = _trigger_data(14, 0)
+    normal = _trigger_data(20, 0)
+    with patch.object(p, "fetch_data", side_effect=[normal, low, low, normal, low]):
+        assert p.check_triggers() == []
+        first = p.check_triggers()
+        assert [x.trigger_id for x in first] == ["SIGENERGY.BATTERY_LOW"]
+        assert p.check_triggers() == []
+        assert p.check_triggers() == []
+        assert [x.trigger_id for x in p.check_triggers()] == ["SIGENERGY.BATTERY_LOW"]
+
+def test_battery_charge_and_discharge_transition_alerts():
+    p = Plugin({})
+    sequence = [
+        _trigger_data(50, 0),
+        PluginResult(data={"battery_soc_percent": 50, "grid_power_kw": 0, "battery_power_kw": 0.8, "solar_power_kw": 0, "battery_temperature_c": 25, "inverter_fault_code": 0, "data_quality": "SIMULATED"}),
+        PluginResult(data={"battery_soc_percent": 50, "grid_power_kw": 0, "battery_power_kw": -0.8, "solar_power_kw": 0, "battery_temperature_c": 25, "inverter_fault_code": 0, "data_quality": "SIMULATED"}),
+    ]
+    with patch.object(p, "fetch_data", side_effect=sequence):
+        assert p.check_triggers() == []
+        assert [x.trigger_id for x in p.check_triggers()] == ["SIGENERGY.BATTERY_CHARGING_STARTED"]
+        assert [x.trigger_id for x in p.check_triggers()] == ["SIGENERGY.BATTERY_DISCHARGING_STARTED"]
+
+def test_solar_and_grid_import_start_alerts():
+    p = Plugin({})
+    def sample(grid, solar):
+        return PluginResult(data={"battery_soc_percent": 50, "grid_power_kw": grid, "battery_power_kw": 0, "solar_power_kw": solar, "battery_temperature_c": 25, "inverter_fault_code": 0, "data_quality": "SIMULATED"})
+    with patch.object(p, "fetch_data", side_effect=[sample(0,0),sample(0.4,0),sample(0.4,0.8)]):
+        assert p.check_triggers() == []
+        assert [x.trigger_id for x in p.check_triggers()] == ["SIGENERGY.GRID_IMPORT_STARTED"]
+        assert [x.trigger_id for x in p.check_triggers()] == ["SIGENERGY.SOLAR_GENERATION_STARTED"]
+
+def test_battery_temperature_and_inverter_fault_alerts():
+    p = Plugin({})
+    def sample(temp, fault):
+        return PluginResult(data={"battery_soc_percent": 50, "grid_power_kw": 0, "battery_power_kw": 0, "solar_power_kw": 0, "battery_temperature_c": temp, "inverter_fault_code": fault, "data_quality": "SIMULATED"})
+    with patch.object(p, "fetch_data", side_effect=[sample(25,0),sample(46,0),sample(25,7)]):
+        assert p.check_triggers() == []
+        assert [x.trigger_id for x in p.check_triggers()] == ["SIGENERGY.BATTERY_TEMPERATURE_HIGH"]
+        assert [x.trigger_id for x in p.check_triggers()] == ["SIGENERGY.INVERTER_FAULT"]
